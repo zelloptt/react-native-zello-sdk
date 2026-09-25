@@ -15,8 +15,8 @@ extension ZelloHistoryLocationMessage {
     if let address = address {
       body["address"] = address
     }
-    if let channelUserName = channelUser?.name {
-      body["channelUserName"] = channelUserName
+    if let channelUser {
+      body["channelUser"] = channelUser.jsonDictionary
     }
     return body
   }
