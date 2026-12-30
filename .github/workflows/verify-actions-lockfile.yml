@@ -1,0 +1,65 @@
+# Fails when .github/workflows/actions.lock is out of sync with the
+# workflows, or a locked pin no longer verifies upstream.
+# Docs: https://gh.io/actions-lockfile
+
+name: Verify actions lockfile
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/**"
+      - "**/action.yml"
+      - "**/action.yaml"
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      OWNER: ${{ github.repository_owner }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - run: gh extension install github/gh-actions-lock --pin v0.5.1
+      - name: Verify lockfile
+        shell: bash
+        run: |
+          # gh actions-lock exits non-zero for any finding. Tolerate the failure only
+          # when every error is a repo-unavailable finding for a repository owned by
+          # this repository's owner. Their pins are in the lockfile, but the job token
+          # cannot read private repositories to check them.
+          report="$(mktemp)"
+          status=0
+          gh actions-lock --verify --json > "$report" || status=$?
+          if [[ "$status" -eq 0 ]]; then
+            exit 0
+          fi
+
+          if ! jq -e '.findings | type == "array"' "$report" > /dev/null 2>&1; then
+            echo "::error::gh actions-lock failed without a findings report (exit ${status})"
+            exit "$status"
+          fi
+
+          findings="$(jq -r --arg owner "$OWNER" '
+            def same_owner:
+              (.dependency // "") | ascii_downcase | startswith(($owner | ascii_downcase) + "/");
+            .findings[]
+            | select(.severity == "error")
+            | (if .category == "repo-unavailable" and same_owner then "ignored" else "blocking" end)
+              + "\t" + (.workflow // "-") + "\t" + .category + "\t" + (.detail // "")
+          ' "$report")"
+
+          while IFS=$'\t' read -r kind workflow category detail; do
+            case "$kind" in
+              ignored)  echo "::warning file=${workflow}::Not verified, unreadable ${OWNER} repository: ${detail}" ;;
+              blocking) echo "::error file=${workflow}::[${category}] ${detail}" ;;
+            esac
+          done <<< "$findings"
+
+          if [[ -z "$findings" ]] || grep -q '^blocking' <<< "$findings"; then
+            exit 1
+          fi
