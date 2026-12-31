@@ -10,8 +10,8 @@ extension ZelloHistoryVoiceMessage {
       "incoming": incoming,
       "durationMs": duration * 1000
     ]
-    if let channelUserName = channelUser?.name {
-      body["channelUserName"] = channelUserName
+    if let channelUser {
+      body["channelUser"] = channelUser.jsonDictionary
     }
     if let transcription {
       body["transcription"] = transcription.jsonDictionary

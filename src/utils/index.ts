@@ -17,6 +17,7 @@ import {
   ZelloHistoryTextMessage,
   ZelloHistoryVoiceMessage,
   ZelloIncomingEmergency,
+  ZelloRecentEntry,
   ZelloTranscription,
   ZelloTranslation,
   ZelloUser,
@@ -183,6 +184,22 @@ export function bridgeIncomingEmergencyToSdkIncomingEmergency(
     emergency.emergencyId,
     parseInt(emergency.startTimestamp, 10),
     parseInt(emergency.endTimestamp, 10)
+  );
+}
+
+export function bridgeRecentEntryToSdkRecentEntry(
+  recent: any
+): ZelloRecentEntry | undefined {
+  const contact = bridgeContactToSdkContact(recent.contact);
+  if (!contact) {
+    return undefined;
+  }
+  return new ZelloRecentEntry(
+    contact,
+    bridgeChannelUserToSdkChannelUser(recent.channelUser),
+    parseInt(recent.timestamp, 10),
+    recent.type.toLowerCase(),
+    recent.incoming
   );
 }
 

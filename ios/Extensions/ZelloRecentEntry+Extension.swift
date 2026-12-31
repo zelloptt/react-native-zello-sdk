@@ -8,8 +8,8 @@ extension ZelloRecentEntry {
       "timestamp": timestamp.bridgeTimestamp,
       "incoming": incoming
     ]
-    if let channelUserName = channelUser?.name {
-      body["channelUserName"] = channelUserName
+    if let channelUser {
+      body["channelUser"] = channelUser.jsonDictionary
     }
     return body
   }

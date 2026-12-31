@@ -46,6 +46,7 @@ import {
   bridgeContactToSdkContact,
   bridgeHistoryMessageToSdkHistoryMessage,
   bridgeIncomingEmergencyToSdkIncomingEmergency,
+  bridgeRecentEntryToSdkRecentEntry,
 } from '../utils';
 import { ZelloEvent } from '../events';
 import NativeZelloSdk from '../specs/NativeZelloSdk';
@@ -981,19 +982,7 @@ export class Zello extends EventEmitter {
         }
         case 'onRecentsUpdated': {
           this.recents = event.recents
-            .map((recent: any) => {
-              const contact = bridgeContactToSdkContact(recent.contact);
-              if (!contact) {
-                return undefined;
-              }
-              return new ZelloRecentEntry(
-                contact,
-                bridgeChannelUserToSdkChannelUser(event.channelUser),
-                parseInt(recent.timestamp, 10),
-                recent.type.toLowerCase(),
-                recent.incoming
-              );
-            })
+            .map(bridgeRecentEntryToSdkRecentEntry)
             .filter(
               (recent: ZelloRecentEntry | undefined) => recent !== undefined
             );

@@ -10,8 +10,8 @@ extension ZelloHistoryTextMessage {
       "incoming": incoming,
       "text": text
     ]
-    if let channelUserName = channelUser?.name {
-      body["channelUserName"] = channelUserName
+    if let channelUser {
+      body["channelUser"] = channelUser.jsonDictionary
     }
     return body
   }
